@@ -1,29 +1,14 @@
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { Neighbour } from '../strings';
+import { FACE_HEIGHT } from './layout';
 import { colors } from './theme';
 
-interface Props {
-  face: Neighbour['face'];
-  size: number;
-  active: boolean;
-}
-
-/** A neighbour seen through the brass peephole. */
-export function Face({ face, size, active }: Props) {
-  const clip = `hole-${face}`;
+/** A neighbour from the chest up, cut off by the edge of the table. */
+export function Face({ face, active }: { face: Neighbour['face']; active: boolean }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <ClipPath id={clip}>
-          <Circle cx={50} cy={50} r={41} />
-        </ClipPath>
-      </Defs>
-      <Circle cx={50} cy={50} r={49} fill={active ? colors.brass : colors.steelDark} />
-      <Circle cx={50} cy={50} r={43.5} fill={active ? colors.brassDark : colors.inkSoft} />
-      <G clipPath={`url(#${clip})`}>
-        <Rect width={100} height={100} fill={active ? '#F6D98A' : '#B9C4BE'} />
-        {portraits[face]}
-      </G>
+    <Svg width={FACE_HEIGHT * 1.05} height={FACE_HEIGHT} viewBox="3 7 94 90">
+      {active && <Circle cx={50} cy={52} r={45} fill={colors.ivory} />}
+      {portraits[face]}
     </Svg>
   );
 }
@@ -61,7 +46,7 @@ const portraits: Record<Neighbour['face'], React.ReactNode> = {
   riza: (
     <G>
       <Path fill="#33566B" d="M8 100c2-20 18-25 42-25s40 5 42 25z" />
-      <Path fill={colors.paper} d="M42 76h16l-8 14z" />
+      <Path fill={colors.ivory} d="M42 76h16l-8 14z" />
       <Ellipse cx={50} cy={53} rx={26} ry={27} fill="#D99A6C" />
       <Path fill="#6B5A45" d="M19 38c2-17 15-24 32-24s31 8 31 22c-8 5-20 6-32 6-10 0-22 0-31-4z" />
       <Path fill="#4D3F2F" d="M19 38c12 4 40 6 63-2 2 5-3 9-10 10-16 2-42 1-53-8z" />
@@ -79,9 +64,9 @@ const portraits: Record<Neighbour['face'], React.ReactNode> = {
       <Path fill="#1F1B2E" d="M26 46c0-16 9-24 24-24s24 8 24 24c-8-4-40-4-48 0z" />
       {eyes(56, 10)}
       <Path fill="none" stroke={colors.ink} strokeWidth={2.5} strokeLinecap="round" d="M44 69q8 5 13-2" />
-      <Path fill="none" stroke="#0C7480" strokeWidth={6} d="M20 50C20 26 32 11 50 11s30 15 30 39" />
-      <Rect x={13} y={45} width={13} height={22} rx={6} fill="#0C7480" />
-      <Rect x={74} y={45} width={13} height={22} rx={6} fill="#0C7480" />
+      <Path fill="none" stroke="#C1272D" strokeWidth={6} d="M20 50C20 26 32 11 50 11s30 15 30 39" />
+      <Rect x={13} y={45} width={13} height={22} rx={6} fill="#C1272D" />
+      <Rect x={74} y={45} width={13} height={22} rx={6} fill="#C1272D" />
     </G>
   ),
 };

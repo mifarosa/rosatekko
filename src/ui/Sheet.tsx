@@ -23,7 +23,7 @@ export function Sheet({ onCancel, delay = 0, children }: { onCancel?: () => void
 }
 
 const styles = StyleSheet.create({
-  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(37,27,51,0.55)' },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(42,29,23,0.6)' },
   sheet: {
     position: 'absolute',
     bottom: 0,
@@ -35,8 +35,8 @@ const styles = StyleSheet.create({
     gap: 16,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    backgroundColor: colors.wall,
-    borderTopWidth: 6,
-    borderColor: colors.paintEdge,
+    backgroundColor: colors.ivory,
+    borderTopWidth: 8,
+    borderColor: colors.wood,
   },
 });

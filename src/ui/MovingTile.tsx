@@ -1,15 +1,15 @@
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
-import { Card, Suit } from '../engine/types';
-import { CARD_RATIO, CardBack, CardFace } from './CardFace';
+import { Suit, Tile } from '../engine/types';
 import { Point } from './layout';
+import { TILE_RATIO, TileBack, TileFace } from './TileFace';
 
-const FLY = { duration: 340, easing: Easing.out(Easing.cubic) };
+const FLY = { duration: 320, easing: Easing.out(Easing.cubic) };
 
-/** The card on a door. When it was just played it flies in from `origin`. */
-export function DoorCard({ card, suit, at, width, tilt, origin }: {
-  card: Card;
+/** The tile on a corner. When it was just played it flies in from `origin`. */
+export function CornerTile({ tile, suit, at, width, tilt, origin }: {
+  tile: Tile;
   suit: Suit;
   at: Point;
   width: number;
@@ -37,9 +37,9 @@ export function DoorCard({ card, suit, at, width, tilt, origin }: {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.free, { left: at.x - width / 2, top: at.y - (width * CARD_RATIO) / 2 }, style]}
+      style={[styles.free, { left: at.x - width / 2, top: at.y - (width * TILE_RATIO) / 2 }, style]}
     >
-      <CardFace card={card} width={width} chosenSuit={suit} />
+      <TileFace tile={tile} width={width} chosenSuit={suit} />
     </Animated.View>
   );
 }
@@ -53,7 +53,7 @@ export interface FlightPlan {
 
 export const FLIGHT_MS = 380;
 
-/** A face-down card travelling between two places on the table. */
+/** A face-down tile travelling between two places on the table. */
 export function Flight({ plan, width }: { plan: FlightPlan; width: number }) {
   const progress = useSharedValue(0);
   useEffect(() => {
@@ -63,18 +63,18 @@ export function Flight({ plan, width }: { plan: FlightPlan; width: number }) {
     opacity: progress.value === 0 || progress.value === 1 ? 0 : 1,
     transform: [
       { translateX: plan.from.x + (plan.to.x - plan.from.x) * progress.value - width / 2 },
-      { translateY: plan.from.y + (plan.to.y - plan.from.y) * progress.value - (width * CARD_RATIO) / 2 },
+      { translateY: plan.from.y + (plan.to.y - plan.from.y) * progress.value - (width * TILE_RATIO) / 2 },
       { rotate: `${progress.value * 14 - 7}deg` },
     ],
   }));
   return (
     <Animated.View pointerEvents="none" style={[styles.free, styles.origin, style]}>
-      <CardBack width={width} />
+      <TileBack width={width} />
     </Animated.View>
   );
 }
 
-/** Glides to `target` whenever the hand is rearranged; new cards start at `entry`. */
+/** Glides to `target` whenever the rack is rearranged; new tiles start at `entry`. */
 export function useGlide(target: Point, entry: Point, delay: number) {
   const x = useSharedValue(entry.x);
   const y = useSharedValue(entry.y);

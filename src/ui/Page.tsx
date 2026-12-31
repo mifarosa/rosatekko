@@ -19,7 +19,7 @@ export function Page({ title, onBack, footer, children }: { title: string; onBac
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.wall },
+  screen: { flex: 1, backgroundColor: colors.felt },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 12 },
   scroll: { flex: 1 },
   content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 22, paddingTop: 10, gap: 26 },

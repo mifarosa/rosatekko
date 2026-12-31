@@ -1,40 +1,49 @@
 import { Difficulty } from './engine/bot';
-import { Card, DoorIndex, GameEvent, Kind, Suit } from './engine/types';
+import { CornerIndex, GameEvent, Kind, Suit, Tile } from './engine/types';
 
-export const APP_NAME = 'Çat Kapı';
-
+/** Tiles are called by colour, the way okey players do. */
 export const suitNames: Record<Suit, string> = {
-  cay: 'Çay',
-  terlik: 'Terlik',
-  kolonya: 'Kolonya',
-  semsiye: 'Şemsiye',
+  cay: 'Kırmızı',
+  simit: 'Sarı',
+  nazar: 'Mavi',
+  kahve: 'Siyah',
 };
 
-export const kindNames: Record<Exclude<Kind, 'number'>, string> = {
-  lock: 'Kilit',
-  cousins: 'Kuzenler',
-  draft: 'Cereyan',
-  janitor: 'Kapıcı',
-  goldday: 'Altın Günü',
+/** What the symbol under the number shows, so colour is never the only clue. */
+export const symbolNames: Record<Suit, string> = {
+  cay: 'çay',
+  simit: 'simit',
+  nazar: 'nazar boncuğu',
+  kahve: 'cezve',
 };
 
-export const kindRules: Record<Exclude<Kind, 'number'>, string> = {
-  lock: 'Oynadığın kapı, sıradaki komşu için bir tur kilitlenir.',
-  cousins: 'Sıradaki komşuya iki misafir gelir. O yine de oynar.',
-  draft: 'Herkes elinden rastgele bir kartı sıradaki komşuya verir.',
-  janitor: 'Her kapıya oynanır, kilitliyse bile. Kapının yeni takımını sen seçersin.',
-  goldday: 'Kilitli olmayan her kapıya oynanır. Takımı sen seçersin, diğer herkese birer misafir gelir.',
+export type SpecialKind = Exclude<Kind, 'number'>;
+
+export const kindNames: Record<SpecialKind, string> = {
+  spoon: 'Kaşık',
+  kibitz: 'Yancılar',
+  handoff: 'Elden Ele',
+  okey: 'Okey',
+  teas: 'Çaylar Benden',
+};
+
+export const kindRules: Record<SpecialKind, string> = {
+  spoon: 'Attığın köşe, sıradaki oyuncuya bir tur kapanır.',
+  kibitz: 'Sıradakinin yanına iki yancı oturur: iki taş alır, sonra yine oynar.',
+  handoff: 'Herkes ıstakasından rastgele bir taşı sıradakine verir.',
+  okey: 'Her köşeye atılır, kapalıysa bile. Yeni rengi sen seçersin.',
+  teas: 'Açık her köşeye atılır. Rengi sen seçersin, diğer herkes birer taş alır.',
 };
 
 export const difficultyNames: Record<Difficulty, string> = { easy: 'Kolay', medium: 'Orta', hard: 'Zor' };
 
-export const doorNames: Record<DoorIndex, string> = { 0: 'Ön kapı', 1: 'Arka kapı' };
+export const cornerNames: Record<CornerIndex, string> = { 0: 'Sol köşe', 1: 'Sağ köşe' };
 
-const doorTo: Record<DoorIndex, string> = { 0: 'ön kapıya', 1: 'arka kapıya' };
+const toCorner: Record<CornerIndex, string> = { 0: 'sol köşeye', 1: 'sağ köşeye' };
 
-export const cardName = (card: Card): string => {
-  const name = card.kind === 'number' ? String(card.value) : kindNames[card.kind];
-  return card.suit ? `${suitNames[card.suit]} ${name}` : name;
+export const tileName = (tile: Tile): string => {
+  const name = tile.kind === 'number' ? String(tile.value) : kindNames[tile.kind];
+  return tile.suit ? `${suitNames[tile.suit]} ${name}` : name;
 };
 
 export interface Neighbour {
@@ -50,25 +59,25 @@ export const neighbours: readonly Neighbour[] = [
 
 export const seatName = (seat: number): string => (seat === 0 ? 'Sen' : neighbours[seat - 1].name);
 
-/** One line for the landing, or null when the event needs no words. */
+/** One line for the table, or null when the event needs no words. */
 export function describe(event: GameEvent): string | null {
   switch (event.type) {
     case 'played':
       return event.seat === 0
-        ? `${cardName(event.card)}, ${doorTo[event.door]} gitti.`
-        : `${seatName(event.seat)} ${doorTo[event.door]} ${cardName(event.card)} oynadı.`;
+        ? `${tileName(event.tile)} ${toCorner[event.corner]} gitti.`
+        : `${seatName(event.seat)} ${toCorner[event.corner]} ${tileName(event.tile)} attı.`;
     case 'drew':
       return describeDraw(event);
-    case 'locked':
+    case 'closed':
       return event.seat === 0
-        ? `${doorNames[event.door]} bu tur sana kilitli.`
-        : `${doorNames[event.door]} kilitlendi. Sırada ${seatName(event.seat)} var.`;
-    case 'drafted':
-      return 'Cereyan yaptı! Herkes yanındakine bir kart verdi.';
+        ? `${cornerNames[event.corner]} bu tur sana kapalı.`
+        : `${cornerNames[event.corner]} kapandı. Sırada ${seatName(event.seat)} var.`;
+    case 'handedOff':
+      return 'Elden ele! Herkes sıradakine bir taş verdi.';
     case 'bonus':
-      return event.seat === 0 ? 'Çifte kapı! Bir kart daha oynayabilirsin.' : `${seatName(event.seat)} çifte kapı yaptı.`;
-    case 'rang':
-      return event.seat === 0 ? 'Zili çaldın. Son kartın!' : `${seatName(event.seat)} zili çaldı. Son kartı!`;
+      return event.seat === 0 ? 'Çift yaptın!' : `${seatName(event.seat)} çift yaptı.`;
+    case 'knocked':
+      return event.seat === 0 ? 'Masaya vurdun. Son taşın!' : `${seatName(event.seat)} masaya vurdu. Son taşı!`;
     case 'passed':
       return event.seat === 0 ? 'Sıranı geçtin.' : `${seatName(event.seat)} geçti.`;
     case 'reshuffled':
@@ -82,12 +91,12 @@ function describeDraw(event: Extract<GameEvent, { type: 'drew' }>): string {
   const name = seatName(event.seat);
   switch (event.reason) {
     case 'turn':
-      return self ? 'Merdivenden bir misafir geldi.' : `${name} bir misafir aldı.`;
-    case 'cousins':
-      return self ? 'Kuzenler sana geldi: iki kart.' : `Kuzenler geldi: ${name} iki kart aldı.`;
-    case 'goldday':
-      return 'Altın günü! Herkese birer misafir geldi.';
-    case 'bell':
-      return self ? 'Zili çalmayı unuttun: iki kart.' : `${name} zili çalmayı unuttu: iki kart.`;
+      return self ? 'Ortadan bir taş çektin.' : `${name} ortadan taş çekti.`;
+    case 'kibitz':
+      return self ? 'Yancılar yanına oturdu: iki taş.' : `Yancılar oturdu: ${name} iki taş aldı.`;
+    case 'teas':
+      return 'Çaylar geldi! Diğer herkes birer taş aldı.';
+    case 'knock':
+      return self ? 'Masaya vurmayı unuttun: iki taş.' : `${name} masaya vurmayı unuttu: iki taş.`;
   }
 }

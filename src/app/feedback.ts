@@ -5,13 +5,13 @@ import { GameEvent } from '../engine/types';
 import { Settings } from './storage';
 
 const sources = {
-  play: require('../../assets/sounds/play.wav'),
+  clack: require('../../assets/sounds/clack.wav'),
   draw: require('../../assets/sounds/draw.wav'),
-  bell: require('../../assets/sounds/bell.wav'),
-  lock: require('../../assets/sounds/lock.wav'),
-  wind: require('../../assets/sounds/wind.wav'),
+  rattle: require('../../assets/sounds/rattle.wav'),
   knock: require('../../assets/sounds/knock.wav'),
-  bonus: require('../../assets/sounds/bonus.wav'),
+  spoon: require('../../assets/sounds/spoon.wav'),
+  slide: require('../../assets/sounds/slide.wav'),
+  pair: require('../../assets/sounds/pair.wav'),
   win: require('../../assets/sounds/win.wav'),
   lose: require('../../assets/sounds/lose.wav'),
 };
@@ -55,7 +55,7 @@ export function buzz(kind: Buzz): void {
 }
 
 /** One sound per step: the most telling event wins, so effects never pile up. */
-const PRIORITY: GameEvent['type'][] = ['roundOver', 'bonus', 'drafted', 'locked', 'rang', 'drew', 'played', 'passed'];
+const PRIORITY: GameEvent['type'][] = ['roundOver', 'bonus', 'handedOff', 'closed', 'knocked', 'drew', 'played', 'passed'];
 
 export function soundFor(events: readonly GameEvent[]): SoundName | null {
   const lead = PRIORITY.map((type) => events.find((e) => e.type === type)).find((e) => e !== undefined);
@@ -63,17 +63,17 @@ export function soundFor(events: readonly GameEvent[]): SoundName | null {
     case 'roundOver':
       return lead.winner === 0 ? 'win' : 'lose';
     case 'bonus':
-      return 'bonus';
-    case 'drafted':
-      return 'wind';
-    case 'locked':
-      return 'lock';
-    case 'rang':
-      return 'bell';
+      return 'pair';
+    case 'handedOff':
+      return 'slide';
+    case 'closed':
+      return 'spoon';
+    case 'knocked':
+      return 'knock';
     case 'drew':
-      return lead.reason === 'turn' ? 'draw' : 'knock';
+      return lead.reason === 'turn' ? 'draw' : 'rattle';
     case 'played':
-      return 'play';
+      return 'clack';
     default:
       return null;
   }

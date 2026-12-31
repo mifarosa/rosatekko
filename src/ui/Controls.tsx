@@ -1,59 +1,76 @@
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { CARD_RATIO, CardBack } from './CardFace';
 import { Glyph } from './Glyph';
 import { Label } from './Label';
-import { TableLayout } from './layout';
+import { CORNER_LABEL, Rect } from './layout';
 import { colors } from './theme';
+import { TileBack } from './TileFace';
 
-interface Props {
-  layout: TableLayout;
-  message: string;
-  deckCount: number;
-  canDraw: boolean;
-  /** Nothing in the hand fits, so the stairs should catch the eye. */
-  urgeDraw: boolean;
-  passText: string | null;
-  bell: boolean;
-  onDraw: () => void;
-  onPass: () => void;
-  onBell: () => void;
+interface StockProps {
+  box: Rect;
+  count: number;
+  enabled: boolean;
+  /** Nothing on the rack fits, so the stock should catch the eye. */
+  urge: boolean;
+  onPress: () => void;
 }
 
-/** The strip between doors and hand: stairs to draw from, what happened, and the bell or pass button. */
-export function Controls({ layout, message, deckCount, canDraw, urgeDraw, passText, bell, onDraw, onPass, onBell }: Props) {
-  const { controls, deck } = layout;
+const STACK = [8, 4, 0];
+
+/** The face-down tiles in the middle of the table. */
+export function Stock({ box, count, enabled, urge, onPress }: StockProps) {
   return (
-    <View style={[styles.strip, { left: controls.x, top: controls.y, width: controls.width, height: controls.height }]}>
-      <Nudge active={urgeDraw && canDraw}>
+    <View style={{ position: 'absolute', left: box.x, top: box.y - CORNER_LABEL, width: box.width }}>
+      <Label display allowFontScaling={false} style={styles.stockLabel}>Orta</Label>
+      <Nudge active={urge && enabled}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Merdivenden misafir al, ${deckCount} kart var`}
-          accessibilityState={{ disabled: !canDraw }}
-          disabled={!canDraw}
-          onPress={onDraw}
-          hitSlop={8}
+          accessibilityLabel={`Ortadan taş çek, ${count} taş var`}
+          accessibilityState={{ disabled: !enabled }}
+          disabled={!enabled}
+          onPress={onPress}
+          hitSlop={10}
+          style={{ height: box.height + STACK[0] }}
         >
-          <View style={[styles.under, { width: deck.width, height: deck.width * CARD_RATIO }]} />
-          <CardBack width={deck.width} />
+          {STACK.map((offset) => (
+            <View key={offset} style={[styles.stacked, { top: offset }]}><TileBack width={box.width} /></View>
+          ))}
           <View style={styles.badge}>
-            <Label bold allowFontScaling={false} style={styles.badgeText}>{deckCount}</Label>
+            <Label bold allowFontScaling={false} style={styles.badgeText}>{count}</Label>
           </View>
         </Pressable>
       </Nudge>
+    </View>
+  );
+}
+
+interface Props {
+  box: Rect;
+  message: string;
+  passText: string | null;
+  mustKnock: boolean;
+  onPass: () => void;
+  onKnock: () => void;
+}
+
+/** The strip above the rack: what happened, and the knock or pass button. */
+export function Controls({ box, message, passText, mustKnock, onPass, onKnock }: Props) {
+  return (
+    <View style={[styles.strip, { left: box.x, top: box.y, width: box.width, height: box.height }]}>
       <View style={styles.message} accessibilityLiveRegion="polite">
-        <Label bold numberOfLines={3} style={styles.messageText}>{message}</Label>
+        <Label bold numberOfLines={3} style={[styles.messageText, !mustKnock && !passText && styles.messageAlone]}>{message}</Label>
       </View>
-      {bell ? (
+      {mustKnock ? (
         <Nudge active>
-          <Pressable accessibilityRole="button" accessibilityLabel="Zili çal" onPress={onBell} hitSlop={10} style={styles.bell}>
-            <Glyph name="bell" size={38} color={colors.ink} cut={colors.brass} />
+          <Pressable accessibilityRole="button" onPress={onKnock} hitSlop={10} style={({ pressed }) => [styles.knock, pressed && styles.down]}>
+            <Glyph name="knock" size={34} color={colors.ivory} cut={colors.red} />
+            <Label bold style={styles.knockText}>Masaya vur</Label>
           </Pressable>
         </Nudge>
       ) : (
         passText && (
-          <Pressable accessibilityRole="button" onPress={onPass} hitSlop={8} style={({ pressed }) => [styles.pass, pressed && styles.passDown]}>
+          <Pressable accessibilityRole="button" onPress={onPass} hitSlop={8} style={({ pressed }) => [styles.pass, pressed && styles.down]}>
             <Label bold>{passText}</Label>
           </Pressable>
         )
@@ -78,13 +95,13 @@ function Nudge({ active, children }: { active: boolean; children: React.ReactNod
 }
 
 const styles = StyleSheet.create({
-  strip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 14 },
-  under: { position: 'absolute', left: 4, top: 4, borderRadius: 5, backgroundColor: colors.doorShade },
+  stockLabel: { height: CORNER_LABEL, textAlign: 'center', color: colors.ivory, fontSize: 21, lineHeight: 24 },
+  stacked: { position: 'absolute', left: 0 },
   badge: {
     position: 'absolute',
-    right: -10,
-    top: -6,
-    minWidth: 26,
+    right: -8,
+    top: -8,
+    minWidth: 30,
     height: 22,
     borderRadius: 11,
     paddingHorizontal: 5,
@@ -92,27 +109,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.ink,
   },
-  badgeText: { color: colors.paper, fontSize: 13, lineHeight: 16 },
+  badgeText: { color: colors.ivory, fontSize: 13, lineHeight: 16 },
+  strip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   message: { flex: 1, justifyContent: 'center' },
-  messageText: { fontSize: 17, lineHeight: 21 },
-  bell: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+  messageText: { color: colors.ivory, fontSize: 17, lineHeight: 21 },
+  messageAlone: { textAlign: 'center' },
+  knock: {
+    height: 60,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.brass,
-    borderWidth: 4,
-    borderColor: colors.brassDark,
+    borderRadius: 12,
+    backgroundColor: colors.red,
+    borderBottomWidth: 5,
+    borderColor: colors.redDark,
   },
+  knockText: { color: colors.ivory, fontSize: 18 },
   pass: {
     minHeight: 48,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     justifyContent: 'center',
     borderRadius: 8,
-    backgroundColor: colors.paper,
-    borderWidth: 2,
-    borderColor: colors.ink,
+    backgroundColor: colors.ivory,
+    borderBottomWidth: 4,
+    borderColor: colors.ivoryShade,
   },
-  passDown: { backgroundColor: colors.steel },
+  down: { opacity: 0.75 },
 });

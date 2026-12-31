@@ -1,21 +1,21 @@
 # Çat Kapı
 
-iOS ve Android için özgün bir kart oyunu. Elindeki kartlar eve habersiz gelen misafirler; onları iki kapıdan uğurlayıp evi ilk boşaltan kazanır. Expo (React Native) ve TypeScript ile yazıldı, internetsiz oynanır.
+iOS ve Android için okey masasında geçen özgün bir taş oyunu. Komşular çat kapı geldi, masa kuruldu: taşlarını iki köşeye eşleştirip ıstakasını ilk boşaltan kazanır. Expo (React Native) ve TypeScript ile yazıldı, internetsiz oynanır.
 
 ## Kurallar
 
-- Sıran gelince ön ya da arka kapıya bir kart oynarsın. Kart, kapıdakiyle aynı takımdan (çay, terlik, kolonya, şemsiye) ya da aynı sayıdan olmalı.
-- Uygun kartın yoksa merdivenden bir misafir alırsın.
-- **Çifte kapı:** oynadığın kartla iki kapıda aynı sayı olursa bir kart daha oynayabilirsin.
-- **Zil:** tek kartın kalınca, sıradaki komşu oynamadan zile basmazsan iki kart alırsın.
+- Sıran gelince sol ya da sağ köşeye bir taş atarsın. Taş, köşedekiyle aynı renkte (kırmızı, sarı, mavi, siyah) ya da aynı sayıda olmalı.
+- Uygun taşın yoksa ortadan bir taş çekersin.
+- **Çift:** attığın taşla iki köşede aynı sayı olursa bir taş daha atabilirsin.
+- **Masaya vur:** tek taşın kalınca, sıradaki komşu oynamadan masaya vurmazsan iki taş alırsın.
 
-| Kart | Etkisi |
+| Taş | Etkisi |
 |---|---|
-| Kilit | Oynandığı kapı sıradaki oyuncuya bir tur kapanır |
-| Kuzenler | Sıradaki oyuncu iki kart alır, yine de oynar |
-| Cereyan | Herkes rastgele bir kartını sıradakine verir |
-| Kapıcı | Kilitli kapıya bile oynanır, takımı oynayan seçer |
-| Altın Günü | Takımı oynayan seçer, diğer herkes bir kart alır |
+| Okey | Kapalı köşeye bile atılır, rengi atan seçer |
+| Kaşık | Atıldığı köşe sıradaki oyuncuya bir tur kapanır |
+| Yancılar | Sıradaki oyuncu iki taş alır, yine de oynar |
+| Elden Ele | Herkes rastgele bir taşını sıradakine verir |
+| Çaylar Benden | Rengi atan seçer, diğer herkes bir taş alır |
 
 ## Çalıştırma
 
@@ -46,7 +46,7 @@ Uygulama kimliği `com.rosatekko.catkapi` (`app.json`). Mağazaya ilk yüklemede
 
 ## Kod yapısı
 
-- `src/engine`: kurallar, deste ve botlar. Arayüzden bağımsız, saf fonksiyonlar.
+- `src/engine`: kurallar, taş seti ve botlar. Arayüzden bağımsız, saf fonksiyonlar.
 - `src/app`: oyun döngüsü, kayıt, ses ve titreşim.
 - `src/ui`, `src/screens`: çizimler, animasyonlar ve ekranlar.
 - `src/strings.ts`: oyun metinleri.

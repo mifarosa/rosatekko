@@ -1,35 +1,35 @@
-import { Card, Kind, SUITS, Suit } from './types';
+import { Tile, Kind, SUITS, Suit } from './types';
 
-export const MAX_VALUE = 8;
+export const MAX_VALUE = 13;
 
-const COPIES = { number: 2, lock: 2, cousins: 2, draft: 1, janitor: 4, goldday: 4 } as const;
+const COPIES = { number: 2, spoon: 3, kibitz: 3, handoff: 2, okey: 4, teas: 4 } as const;
 
 const SPECIAL_POINTS = 10;
 const SUITLESS_POINTS = 20;
 
-export function buildDeck(): Card[] {
-  const deck: Card[] = [];
+export function buildDeck(): Tile[] {
+  const deck: Tile[] = [];
   const add = (kind: Kind, suit: Suit | null, value: number | null, copies: number) => {
     for (let i = 0; i < copies; i++) deck.push({ id: deck.length, kind, suit, value });
   };
   for (const suit of SUITS) {
     for (let value = 1; value <= MAX_VALUE; value++) add('number', suit, value, COPIES.number);
-    add('lock', suit, null, COPIES.lock);
-    add('cousins', suit, null, COPIES.cousins);
-    add('draft', suit, null, COPIES.draft);
+    add('spoon', suit, null, COPIES.spoon);
+    add('kibitz', suit, null, COPIES.kibitz);
+    add('handoff', suit, null, COPIES.handoff);
   }
-  add('janitor', null, null, COPIES.janitor);
-  add('goldday', null, null, COPIES.goldday);
+  add('okey', null, null, COPIES.okey);
+  add('teas', null, null, COPIES.teas);
   return deck;
 }
 
-export const isSuitless = (card: Card): boolean => card.suit === null;
+export const isSuitless = (tile: Tile): boolean => tile.suit === null;
 
-/** Penalty for still holding the card when the round ends. */
-export function cardPoints(card: Card): number {
-  if (card.value !== null) return card.value;
-  return isSuitless(card) ? SUITLESS_POINTS : SPECIAL_POINTS;
+/** Penalty for still holding the tile when the round ends. */
+export function tilePoints(tile: Tile): number {
+  if (tile.value !== null) return tile.value;
+  return isSuitless(tile) ? SUITLESS_POINTS : SPECIAL_POINTS;
 }
 
-export const handPoints = (hand: readonly Card[]): number =>
-  hand.reduce((sum, card) => sum + cardPoints(card), 0);
+export const handPoints = (hand: readonly Tile[]): number =>
+  hand.reduce((sum, tile) => sum + tilePoints(tile), 0);

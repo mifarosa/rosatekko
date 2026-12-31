@@ -3,7 +3,7 @@ import { handPoints } from '../engine/deck';
 import { isMatchOver, MatchLength, matchWinner } from '../engine/match';
 import { GameState } from '../engine/types';
 import { seatName } from '../strings';
-import { BrassButton } from './Buttons';
+import { ActionButton } from './Buttons';
 import { Label } from './Label';
 import { Sheet } from './Sheet';
 import { colors } from './theme';
@@ -17,7 +17,7 @@ interface Props {
 
 function headline(winner: number, matchOver: boolean, length: MatchLength): string {
   if (length === 'long' && matchOver) return winner === 0 ? 'Oyunu sen kazandın!' : `Oyunu ${seatName(winner)} kazandı`;
-  return winner === 0 ? 'Evi ilk sen boşalttın!' : `Evi ilk ${seatName(winner)} boşalttı`;
+  return winner === 0 ? 'Eli sen bitirdin!' : `Eli ${seatName(winner)} bitirdi`;
 }
 
 export function RoundResult({ state, length, onNext, onLeave }: Props) {
@@ -35,13 +35,13 @@ export function RoundResult({ state, length, onNext, onLeave }: Props) {
         {rows.map((row) => (
           <View key={row.index} style={styles.row}>
             <Label bold style={styles.name}>{seatName(row.index)}</Label>
-            <Label>{row.left === 0 ? 'Evi boş' : `${row.left} misafir kaldı`}</Label>
+            <Label>{row.left === 0 ? 'Istaka boş' : `${row.left} taş kaldı`}</Label>
             {long && <Label bold style={styles.score}>{row.penalty > 0 ? `+${row.penalty}, toplam ${row.total}` : `Toplam ${row.total}`}</Label>}
           </View>
         ))}
       </View>
-      <BrassButton text={matchOver ? 'Bir daha oyna' : 'Sonraki el'} onPress={onNext} />
-      <BrassButton quiet text="Ana ekrana dön" onPress={onLeave} />
+      <ActionButton text={matchOver ? 'Bir daha oyna' : 'Sonraki el'} onPress={onNext} />
+      <ActionButton quiet text="Ana ekrana dön" onPress={onLeave} />
     </Sheet>
   );
 }
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     gap: 10,
     minHeight: 44,
     borderBottomWidth: 1,
-    borderColor: colors.steelDark,
+    borderColor: colors.ivoryShade,
   },
   name: { flex: 1, fontSize: 18 },
   score: { minWidth: 112, textAlign: 'right' },

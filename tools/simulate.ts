@@ -1,5 +1,5 @@
 // Balance report: npx tsx tools/simulate.ts [rounds]
-import { chooseAction, Difficulty, BELL_MEMORY } from '../src/engine/bot';
+import { chooseAction, Difficulty, KNOCK_MEMORY } from '../src/engine/bot';
 import { applyAction, startRound } from '../src/engine/game';
 import { nextRandom } from '../src/engine/rng';
 
@@ -25,8 +25,8 @@ function run(levels: Difficulty[]) {
       const step = applyAction(state, action);
       state = step.state;
       for (const e of step.events) seen[e.type] = (seen[e.type] ?? 0) + 1;
-      if (state.bellOwedBy !== null && random() < BELL_MEMORY[levels[state.bellOwedBy]])
-        state = applyAction(state, { type: 'ring', seat: state.bellOwedBy }).state;
+      if (state.knockOwedBy !== null && random() < KNOCK_MEMORY[levels[state.knockOwedBy]])
+        state = applyAction(state, { type: 'knock', seat: state.knockOwedBy }).state;
       choices++;
     }
     wins[state.winner as number]++;
@@ -39,7 +39,7 @@ function run(levels: Difficulty[]) {
     levels.join(' / ').padEnd(34),
     'wins', wins.map(pct).join(' '),
     '| actions p10/p50/p90', [0.1, 0.5, 0.9].map((q) => lengths[Math.floor(rounds * q)]).join('/'),
-    '| per round: draws', per('drew'), 'bonus', per('bonus'), 'locks', per('locked'),
+    '| per round: draws', per('drew'), 'pairs', per('bonus'), 'spoons', per('closed'),
   );
   return choices;
 }

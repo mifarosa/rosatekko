@@ -52,19 +52,27 @@ def save(name, samples, peak=0.7):
         f.writeframes(b"".join(struct.pack("<h", int(v * 32767)) for v in data))
 
 
-BELL = ((1, 1.0), (2.76, 0.35), (5.4, 0.12))
+GLASS = ((1, 1.0), (2.76, 0.35), (5.4, 0.12))
 WOOD = ((1, 1.0), (2.3, 0.4))
+TILE = ((1, 1.0), (1.83, 0.6), (3.1, 0.3))
 OUT.mkdir(parents=True, exist_ok=True)
 
-save("play", mix(
-    (0, 0.5, noise(0.05, lambda p: 1 - p, lambda p: 0.6)),
-    (0.03, 1.0, tone(150, 0.14, 34, WOOD)),
-), 0.6)
-save("draw", noise(0.13, lambda p: math.sin(math.pi * p) ** 2, lambda p: 0.2 + 0.4 * p), 0.4)
-save("bell", mix((0, 1.0, tone(988, 0.9, 5, BELL)), (0.32, 0.9, tone(740, 1.2, 4, BELL))), 0.6)
-save("lock", mix((0, 0.7, tone(620, 0.05, 80, WOOD)), (0.09, 1.0, tone(310, 0.12, 40, WOOD))), 0.6)
-save("wind", noise(0.7, lambda p: math.sin(math.pi * p) ** 1.5, lambda p: 0.03 + 0.12 * math.sin(math.pi * p)), 0.5)
-save("knock", mix(*[(i * 0.13, 1.0, tone(180, 0.1, 40, WOOD)) for i in range(3)]), 0.65)
-save("bonus", mix((0, 0.8, tone(784, 0.25, 12, BELL)), (0.1, 1.0, tone(1175, 0.45, 8, BELL))), 0.5)
-save("win", mix(*[(i * 0.13, 1.0, tone(f, 0.7, 5, BELL)) for i, f in enumerate((587, 698, 880, 784, 1175))]), 0.6)
+
+def clack(pitch=1.0):
+    """A tile smacked on the table: hard click, short tile ring, dull table thud."""
+    return mix(
+        (0, 0.5, noise(0.012, lambda p: 1 - p, lambda p: 0.9)),
+        (0, 0.8, tone(1150 * pitch, 0.06, 75, TILE, attack=0.001)),
+        (0.002, 1.0, tone(170 * pitch, 0.12, 38, WOOD, attack=0.001)),
+    )
+
+
+save("clack", clack(), 0.65)
+save("draw", mix((0, 0.5, noise(0.09, lambda p: math.sin(math.pi * p) ** 2, lambda p: 0.35)), (0.08, 0.5, clack(1.35))), 0.45)
+save("rattle", mix(*[(i * 0.085, 0.9 - i * 0.12, clack(1.1 + 0.13 * (i % 3))) for i in range(5)]), 0.55)
+save("knock", mix(*[(i * 0.16, 1.0, tone(150, 0.13, 32, WOOD, attack=0.001)) for i in range(2)]), 0.75)
+save("spoon", mix((0, 1.0, tone(2100, 0.5, 9, GLASS, attack=0.001)), (0.11, 0.6, tone(2350, 0.45, 10, GLASS, attack=0.001))), 0.4)
+save("slide", noise(0.45, lambda p: math.sin(math.pi * p) ** 1.5, lambda p: 0.12 + 0.2 * math.sin(math.pi * p)), 0.45)
+save("pair", mix((0, 1.0, clack(1.2)), (0.12, 1.0, clack(1.5)), (0.14, 0.5, tone(1175, 0.4, 9, GLASS))), 0.55)
+save("win", mix(*[(i * 0.13, 1.0, tone(f, 0.7, 5, GLASS)) for i, f in enumerate((587, 698, 880, 784, 1175))]), 0.6)
 save("lose", mix((0, 1.0, tone(330, 0.35, 7, WOOD)), (0.24, 1.0, tone(247, 0.7, 5, WOOD))), 0.5)

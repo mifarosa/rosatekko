@@ -7,20 +7,22 @@ import { nextRound, newMatch, TableStep, useTable } from '../app/useTable';
 import { isSuitless } from '../engine/deck';
 import { canDraw, canPass, legalMoves, nextSeat } from '../engine/game';
 import { isMatchOver, matchWinner } from '../engine/match';
-import { Card, DoorIndex, GameState, Suit } from '../engine/types';
+import { CornerIndex, GameState, Suit, Tile } from '../engine/types';
 import { describe } from '../strings';
 import { RoundButton } from '../ui/Buttons';
-import { Controls } from '../ui/Controls';
-import { DoorView, Padlock } from '../ui/DoorView';
+import { Controls, Stock } from '../ui/Controls';
+import { Corner, SpoonAcross } from '../ui/Corner';
 import { Hand, sortHand } from '../ui/Hand';
 import { Label } from '../ui/Label';
-import { Landing } from '../ui/Landing';
-import { center, doorCardCenter, handSlots, Point, seatCenter, TableLayout, tableLayout } from '../ui/layout';
-import { DoorCard, Flight, FLIGHT_MS, FlightPlan } from '../ui/MovingCard';
-import { Rivals } from '../ui/Rivals';
+import { center, cornerTileCenter, Point, rackSlots, seatCenter, TableLayout, tableLayout } from '../ui/layout';
+import { CornerTile, Flight, FLIGHT_MS, FlightPlan } from '../ui/MovingTile';
+import { RackBack, RackLips } from '../ui/Rack';
+import { RivalFaces, RivalRacks } from '../ui/Rivals';
 import { RoundResult } from '../ui/RoundResult';
 import { SuitPicker } from '../ui/SuitPicker';
+import { TableEdge, TableScene } from '../ui/TableScene';
 import { colors } from '../ui/theme';
+import { TILE_RATIO } from '../ui/TileFace';
 
 interface Props {
   saved: SavedGame;
@@ -30,15 +32,15 @@ interface Props {
   onLeave: () => void;
 }
 
-/** A card waiting for the player to choose a door, a suit, or both. */
+/** A tile waiting for the player to choose a corner, a colour, or both. */
 interface Pending {
-  readonly card: Card;
-  readonly door: DoorIndex | null;
+  readonly tile: Tile;
+  readonly corner: CornerIndex | null;
 }
 
-const DOORS: readonly DoorIndex[] = [0, 1];
-const CARD_TILTS = [-3, 2.5, -1.5, 3.5, 1];
-const FLIGHT_CARD = 40;
+const CORNERS: readonly CornerIndex[] = [0, 1];
+const TILTS = [-3, 2.5, -1.5, 3.5, 1];
+const FLIGHT_TILE = 34;
 
 export function GameScreen({ saved, settings, onSave, onMatchEnd, onLeave }: Props) {
   const { setup } = saved;
@@ -46,7 +48,7 @@ export function GameScreen({ saved, settings, onSave, onMatchEnd, onLeave }: Pro
   const insets = useSafeAreaInsets();
   const layout = useMemo(() => tableLayout(width, height, insets), [width, height, insets]);
 
-  const { step, act, deal } = useTable(saved.state, setup, settings.autoBell);
+  const { step, act, deal } = useTable(saved.state, setup, settings.autoKnock);
   const { state } = step;
   const [pending, setPending] = useState<Pending | null>(null);
   const flights = useFlights(step, layout);
@@ -54,7 +56,7 @@ export function GameScreen({ saved, settings, onSave, onMatchEnd, onLeave }: Pro
 
   const myTurn = state.turn === 0 && state.phase !== 'over';
   const moves = useMemo(() => (myTurn ? legalMoves(state) : []), [state, myTurn]);
-  const playable = useMemo(() => new Set(moves.map((m) => m.card.id)), [moves]);
+  const playable = useMemo(() => new Set(moves.map((m) => m.tile.id)), [moves]);
   const hand = useMemo(() => sortHand(state.seats[0].hand), [state]);
 
   useEffect(() => {
@@ -71,95 +73,101 @@ export function GameScreen({ saved, settings, onSave, onMatchEnd, onLeave }: Pro
     }
   }, [state, setup.length, onMatchEnd]);
 
-  const commit = (card: Card, door: DoorIndex, suit?: Suit) => {
+  const commit = (tile: Tile, corner: CornerIndex, suit?: Suit) => {
     buzz('tap');
     setPending(null);
-    act({ type: 'play', cardId: card.id, door, suit }, state);
+    act({ type: 'play', tileId: tile.id, corner, suit }, state);
   };
 
-  const chooseDoor = (card: Card, door: DoorIndex) => {
-    if (isSuitless(card)) setPending({ card, door });
-    else commit(card, door);
+  const chooseCorner = (tile: Tile, corner: CornerIndex) => {
+    if (isSuitless(tile)) setPending({ tile, corner });
+    else commit(tile, corner);
   };
 
-  const pressCard = (card: Card) => {
-    if (pending?.card.id === card.id) return setPending(null);
-    const options = moves.filter((m) => m.card.id === card.id);
-    if (options.length === 1) chooseDoor(card, options[0].door);
-    else if (options.length > 1) setPending({ card, door: null });
+  const pressTile = (tile: Tile) => {
+    if (pending?.tile.id === tile.id) return setPending(null);
+    const options = moves.filter((m) => m.tile.id === tile.id);
+    if (options.length === 1) chooseCorner(tile, options[0].corner);
+    else if (options.length > 1) setPending({ tile, corner: null });
   };
 
-  const choosingDoor = myTurn && pending !== null && pending.door === null;
-  const pendingDoor = pending?.door ?? null;
+  const choosingCorner = myTurn && pending !== null && pending.corner === null;
+  const pendingCorner = pending?.corner ?? null;
 
   return (
     <View style={styles.screen}>
-      <Landing width={width} height={height} floorY={layout.floorY} paintY={layout.doors[0].y + layout.doors[0].height * 0.34} />
+      <TableScene width={width} height={height} tableY={layout.tableY} motif={layout.motif} />
+      <RivalFaces state={state} box={layout.rivals} />
+      <TableEdge width={width} tableY={layout.tableY} />
+      <RivalRacks state={state} box={layout.rivals} showScore={setup.length === 'long'} />
 
-      <View style={[styles.bar, { left: layout.bar.x - 8, top: layout.bar.y, width: layout.bar.width + 16, height: layout.bar.height }]}>
-        <RoundButton glyph="back" label="Ana ekrana dön" onPress={onLeave} />
+      <View style={[styles.bar, { left: layout.bar.x - 6, top: layout.bar.y, width: layout.bar.width + 12, height: layout.bar.height }]}>
+        <RoundButton glyph="back" label="Ana ekrana dön" tint={colors.ink} onPress={onLeave} />
         {setup.length === 'long' && <Label bold>{`${state.round}. el, cezan ${state.seats[0].score}`}</Label>}
       </View>
 
-      <Rivals state={state} box={layout.rivals} showScore={setup.length === 'long'} />
-
-      {DOORS.map((index) => (
-        <DoorView
+      {CORNERS.map((index) => (
+        <Corner
           key={index}
           index={index}
-          box={layout.doors[index]}
-          locked={state.doors[index].lockedFor !== null}
-          inviting={choosingDoor && moves.some((m) => m.card.id === pending.card.id && m.door === index)}
-          onPress={() => pending && chooseDoor(pending.card, index)}
+          box={layout.corners[index]}
+          closed={state.corners[index].closedFor !== null}
+          inviting={choosingCorner && moves.some((m) => m.tile.id === pending.tile.id && m.corner === index)}
+          onPress={() => pending && chooseCorner(pending.tile, index)}
         />
       ))}
-
-      <Controls
-        layout={layout}
-        message={messageFor(step, choosingDoor, moves.length)}
-        deckCount={state.stairs.length}
-        canDraw={myTurn && canDraw(state)}
-        urgeDraw={myTurn && moves.length === 0}
-        passText={myTurn && canPass(state) ? (state.phase === 'drawn' ? 'Kartı tut' : 'Geç') : null}
-        bell={state.bellOwedBy === 0}
-        onDraw={() => {
+      <Stock
+        box={layout.stock}
+        count={state.stock.length}
+        enabled={myTurn && canDraw(state)}
+        urge={myTurn && moves.length === 0}
+        onPress={() => {
           setPending(null);
           act({ type: 'draw' }, state);
         }}
+      />
+
+      <Controls
+        box={layout.controls}
+        message={messageFor(step, choosingCorner, moves.length)}
+        passText={myTurn && canPass(state) ? (state.phase === 'drawn' ? 'Taşı tut' : 'Geç') : null}
+        mustKnock={state.knockOwedBy === 0}
         onPass={() => {
           setPending(null);
           act({ type: 'pass' }, state);
         }}
-        onBell={() => {
+        onKnock={() => {
           buzz('success');
-          act({ type: 'ring', seat: 0 }, state);
+          act({ type: 'knock', seat: 0 }, state);
         }}
       />
 
+      <RackBack box={layout.rack} />
       <Hand
         key={state.round}
-        cards={hand}
+        tiles={hand}
         layout={layout}
         playable={playable}
         myTurn={myTurn}
-        selectedId={myTurn ? pending?.card.id ?? null : null}
-        onPress={pressCard}
+        selectedId={myTurn ? pending?.tile.id ?? null : null}
+        onPress={pressTile}
       />
+      <RackLips box={layout.rack} />
 
-      {DOORS.map((index) => (
-        <DoorCards key={index} index={index} step={step} layout={layout} />
+      {CORNERS.map((index) => (
+        <CornerTiles key={index} index={index} step={step} layout={layout} />
       ))}
-      {DOORS.map((index) => state.doors[index].lockedFor !== null && <Padlock key={index} box={layout.doors[index]} />)}
+      {CORNERS.map((index) => state.corners[index].closedFor !== null && <SpoonAcross key={index} box={layout.corners[index]} />)}
 
       {flights.map((plan) => (
-        <Flight key={plan.id} plan={plan} width={FLIGHT_CARD} />
+        <Flight key={plan.id} plan={plan} width={FLIGHT_TILE} />
       ))}
 
-      {myTurn && pending !== null && pendingDoor !== null && (
+      {myTurn && pending !== null && pendingCorner !== null && (
         <SuitPicker
-          card={pending.card}
+          tile={pending.tile}
           hand={hand}
-          onPick={(suit) => commit(pending.card, pendingDoor, suit)}
+          onPick={(suit) => commit(pending.tile, pendingCorner, suit)}
           onCancel={() => setPending(null)}
         />
       )}
@@ -176,56 +184,56 @@ export function GameScreen({ saved, settings, onSave, onMatchEnd, onLeave }: Pro
   );
 }
 
-/** The last two cards on a door; the one just played flies in from its owner. */
-function DoorCards({ index, step, layout }: { index: DoorIndex; step: TableStep; layout: TableLayout }) {
-  const door = step.state.doors[index];
-  const at = doorCardCenter(layout.doors[index]);
-  const start = Math.max(0, door.cards.length - 2);
+/** The last two tiles on a corner; the one just played flies in from its owner. */
+function CornerTiles({ index, step, layout }: { index: CornerIndex; step: TableStep; layout: TableLayout }) {
+  const corner = step.state.corners[index];
+  const at = cornerTileCenter(layout.corners[index]);
+  const start = Math.max(0, corner.tiles.length - 2);
   const played = step.events.find((e) => e.type === 'played');
-  return door.cards.slice(start).map((card, i, shown) => {
+  return corner.tiles.slice(start).map((tile, i, shown) => {
     const isTop = i === shown.length - 1;
-    const justPlayed = played?.type === 'played' && played.card.id === card.id;
+    const justPlayed = played?.type === 'played' && played.tile.id === tile.id;
     return (
-      <DoorCard
-        key={card.id}
-        card={card}
-        suit={isTop ? door.suit : card.suit ?? door.suit}
+      <CornerTile
+        key={tile.id}
+        tile={tile}
+        suit={isTop ? corner.suit : tile.suit ?? corner.suit}
         at={at}
-        width={layout.doorCardWidth}
-        tilt={CARD_TILTS[card.id % CARD_TILTS.length]}
-        origin={justPlayed ? originOf(step, card, played.seat, layout) : null}
+        width={layout.cornerTileWidth}
+        tilt={TILTS[tile.id % TILTS.length]}
+        origin={justPlayed ? originOf(step, tile, played.seat, layout) : null}
       />
     );
   });
 }
 
-function originOf(step: TableStep, card: Card, seat: number, layout: TableLayout): { point: Point; scale: number } {
+function originOf(step: TableStep, tile: Tile, seat: number, layout: TableLayout): { point: Point; scale: number } {
   if (seat !== 0 || !step.previous) {
     return { point: seatCenter(layout, seat, step.state.seats.length), scale: 0.3 };
   }
   const before = sortHand(step.previous.seats[0].hand);
-  const slot = handSlots(layout, before.length)[before.findIndex((c) => c.id === card.id)];
+  const slot = rackSlots(layout, before.length)[before.findIndex((c) => c.id === tile.id)];
   return {
-    point: { x: slot.x + layout.cardWidth / 2, y: slot.y + layout.cardWidth * 0.72 },
-    scale: layout.cardWidth / layout.doorCardWidth,
+    point: { x: slot.x + layout.tileWidth / 2, y: slot.y + (layout.tileWidth * TILE_RATIO) / 2 },
+    scale: layout.tileWidth / layout.cornerTileWidth,
   };
 }
 
-function messageFor(step: TableStep, choosingDoor: boolean, moveCount: number): string {
+function messageFor(step: TableStep, choosingCorner: boolean, moveCount: number): string {
   const { state, events } = step;
   const lines = events.map(describe).filter((line): line is string => line !== null);
   const last = lines[lines.length - 1];
   if (state.phase === 'over') return '';
-  if (state.bellOwedBy === 0) return 'Tek kartın kaldı, zile bas!';
-  if (state.turn !== 0) return last ?? 'Komşu düşünüyor.';
-  if (choosingDoor) return 'Hangi kapıdan uğurlayacaksın?';
-  if (state.phase === 'drawn') return 'Gelen kart uyuyor. Oyna ya da tut.';
-  if (state.phase === 'bonus') return 'Çifte kapı! Bir kart daha oynayabilirsin.';
-  const prompt = moveCount > 0 ? 'Sıra sende.' : canDraw(state) ? 'Uygun kartın yok, misafir al.' : 'Oynayacak kart yok, geç.';
+  if (state.knockOwedBy === 0) return 'Tek taşın kaldı, unutma!';
+  if (state.turn !== 0) return last ?? 'Sıra komşuda.';
+  if (choosingCorner) return 'Hangi köşeye atacaksın?';
+  if (state.phase === 'drawn') return 'Çektiğin taş uyuyor. At ya da tut.';
+  if (state.phase === 'bonus') return 'Çift yaptın! Bir taş daha atabilirsin.';
+  const prompt = moveCount > 0 ? 'Sıra sende.' : canDraw(state) ? 'Uygun taşın yok, ortadan çek.' : 'Atacak taş yok, geç.';
   return last ? `${last} ${prompt}` : prompt;
 }
 
-/** Face-down cards crossing the table when rivals draw or a draft blows through. */
+/** Face-down tiles crossing the table when rivals draw or everyone hands one on. */
 function useFlights(step: TableStep, layout: TableLayout): FlightPlan[] {
   const [flights, setFlights] = useState<FlightPlan[]>([]);
   const nextId = useRef(0);
@@ -242,8 +250,8 @@ function useFlights(step: TableStep, layout: TableLayout): FlightPlan[] {
       plans.push({ id: nextId.current++, from, to, delay: 120 + order * 110 });
     for (const event of step.events) {
       if (event.type === 'drew' && event.seat !== 0) {
-        event.cards.forEach((_, i) => add(center(table.deck), seatCenter(table, event.seat, count), i));
-      } else if (event.type === 'drafted') {
+        event.tiles.forEach((_, i) => add(center(table.stock), seatCenter(table, event.seat, count), i));
+      } else if (event.type === 'handedOff') {
         step.state.seats.forEach((_, i) =>
           add(seatCenter(table, i, count), seatCenter(table, nextSeat(step.state, i), count), 0),
         );
@@ -273,6 +281,6 @@ function useStepFeedback(step: TableStep) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.wall, overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: colors.felt, overflow: 'hidden' },
   bar: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

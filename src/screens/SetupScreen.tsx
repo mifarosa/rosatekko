@@ -1,7 +1,7 @@
 import { Setup } from '../app/storage';
 import { PENALTY_LIMIT } from '../engine/match';
 import { difficultyNames } from '../strings';
-import { BrassButton, Choice } from '../ui/Buttons';
+import { ActionButton, Choice } from '../ui/Buttons';
 import { Page } from '../ui/Page';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 
 export function SetupScreen({ setup, onChange, onStart, onBack }: Props) {
   return (
-    <Page title="Yeni oyun" onBack={onBack} footer={<BrassButton text="Oyunu başlat" onPress={onStart} />}>
+    <Page title="Yeni oyun" onBack={onBack} footer={<ActionButton text="Oyunu başlat" onPress={onStart} />}>
       <Choice
         title="Kaç komşuyla oynayacaksın?"
         value={setup.rivals}
@@ -29,9 +29,9 @@ export function SetupScreen({ setup, onChange, onStart, onBack }: Props) {
         value={setup.difficulty}
         onChange={(difficulty) => onChange({ ...setup, difficulty })}
         options={[
-          { value: 'easy', label: difficultyNames.easy, note: 'Rastgele oynar, zili sık sık unuturlar.' },
-          { value: 'medium', label: difficultyNames.medium, note: 'Ağır kartlardan önce kurtulurlar.' },
-          { value: 'hard', label: difficultyNames.hard, note: 'Çifte kapı kovalar, bitirmene izin vermezler.' },
+          { value: 'easy', label: difficultyNames.easy, note: 'Rastgele oynar, masaya vurmayı sık sık unuturlar.' },
+          { value: 'medium', label: difficultyNames.medium, note: 'Büyük taşlardan önce kurtulurlar.' },
+          { value: 'hard', label: difficultyNames.hard, note: 'Çift kovalar, bitirmene izin vermezler.' },
         ]}
       />
       <Choice
@@ -39,8 +39,8 @@ export function SetupScreen({ setup, onChange, onStart, onBack }: Props) {
         value={setup.length}
         onChange={(length) => onChange({ ...setup, length })}
         options={[
-          { value: 'single', label: 'Tek el', note: 'Evi ilk boşaltan kazanır.' },
-          { value: 'long', label: 'Uzun oyun', note: `Elde kalan kartlar ceza yazar. Biri ${PENALTY_LIMIT} cezaya ulaşınca en az cezalı olan kazanır.` },
+          { value: 'single', label: 'Tek el', note: 'Istakasını ilk boşaltan kazanır.' },
+          { value: 'long', label: 'Uzun oyun', note: `Elde kalan taşlar ceza yazar. Biri ${PENALTY_LIMIT} cezaya ulaşınca en az cezalı olan kazanır.` },
         ]}
       />
     </Page>

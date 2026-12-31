@@ -7,7 +7,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#DDE7C7",
+    "backgroundColor": "#17684B",
     "ios": {
       "bundleIdentifier": "com.rosatekko.catkapi",
       "supportsTablet": false,
@@ -19,7 +19,7 @@
     "android": {
       "package": "com.rosatekko.catkapi",
       "adaptiveIcon": {
-        "backgroundColor": "#1B3C86",
+        "backgroundColor": "#17684B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -50,7 +50,7 @@
         {
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#DDE7C7"
+          "backgroundColor": "#17684B"
         }
       ]
     ]

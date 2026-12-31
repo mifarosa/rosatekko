@@ -1,5 +1,6 @@
 import { EdgeInsets } from 'react-native-safe-area-context';
-import { CARD_RATIO } from './CardFace';
+import { RACK_LIP } from './Rack';
+import { TILE_RATIO } from './TileFace';
 
 export interface Rect {
   readonly x: number;
@@ -15,89 +16,96 @@ export interface Point {
 
 export interface TableLayout {
   readonly bar: Rect;
+  /** Far edge of the table; the neighbours sit behind it. */
+  readonly tableY: number;
   readonly rivals: Rect;
-  readonly doors: readonly [Rect, Rect];
-  readonly doorCardWidth: number;
-  /** Where the wall stops and the terrazzo starts. */
-  readonly floorY: number;
+  readonly corners: readonly [Rect, Rect];
+  readonly cornerTileWidth: number;
+  readonly stock: Rect;
   readonly controls: Rect;
-  readonly deck: Rect;
-  readonly hand: Rect;
-  readonly cardWidth: number;
+  readonly rack: Rect;
+  readonly tileWidth: number;
+  readonly motif: { readonly x: number; readonly y: number; readonly radius: number };
 }
 
+export const PLAYABLE_LIFT = 10;
+export const FACE_HEIGHT = 66;
+export const CORNER_LABEL = 28;
 const MAX_STAGE = 560;
-const MARGIN = 16;
-const ROW_LIMIT = 7;
-const ROW_STEP = 0.6;
-const PLAYABLE_LIFT = 12;
+const MARGIN = 12;
+const RACK_PADDING = 14;
+const TILE_GAP = 4;
+const TILES_PER_SHELF = 6;
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
-/** Positions for the whole table in window coordinates, so cards can fly between any two places. */
+/** Positions for the whole table in window coordinates, so tiles can fly between any two places. */
 export function tableLayout(width: number, height: number, insets: EdgeInsets): TableLayout {
   const stage = Math.min(width, MAX_STAGE);
-  const left = (width - stage) / 2 + MARGIN;
+  const x = (width - stage) / 2 + MARGIN;
   const inner = stage - MARGIN * 2;
 
-  const cardWidth = clamp(Math.min(stage * 0.185, height * 0.092), 54, 92);
-  const cardHeight = cardWidth * CARD_RATIO;
-  const handHeight = cardHeight * (1 + ROW_STEP) + PLAYABLE_LIFT;
-  const bottom = height - Math.max(insets.bottom, 10);
-  const hand: Rect = { x: left, y: bottom - handHeight, width: inner, height: handHeight };
+  const perTile = (inner - RACK_PADDING * 2 + TILE_GAP) / TILES_PER_SHELF - TILE_GAP;
+  const tileWidth = clamp(Math.min(perTile, height * 0.078), 42, 76);
+  const shelf = tileWidth * TILE_RATIO + PLAYABLE_LIFT + RACK_LIP + 4;
+  const rackHeight = shelf * 2;
+  const rack: Rect = { x, y: height - Math.max(insets.bottom, 10) - rackHeight, width: inner, height: rackHeight };
+  const controls: Rect = { x, y: rack.y - 72, width: inner, height: 64 };
 
-  const controlsHeight = 78;
-  const controls: Rect = { x: left, y: hand.y - controlsHeight - 6, width: inner, height: controlsHeight };
-  const deckWidth = (controlsHeight - 8) / CARD_RATIO;
-  const deck: Rect = { x: left, y: controls.y + 4, width: deckWidth, height: controlsHeight - 8 };
+  const bar: Rect = { x, y: insets.top + 4, width: inner, height: 44 };
+  const tableY = bar.y + bar.height + FACE_HEIGHT;
+  const rivals: Rect = { x, y: tableY - FACE_HEIGHT, width: inner, height: FACE_HEIGHT + 60 };
 
-  const bar: Rect = { x: left, y: insets.top + 4, width: inner, height: 44 };
-  const rivals: Rect = { x: left, y: bar.y + bar.height, width: inner, height: 92 };
+  const top = rivals.y + rivals.height + 6;
+  const space = controls.y - top;
+  const stockWidth = clamp(inner * 0.17, 54, 72);
+  const trayWidth = Math.min((inner - stockWidth - 40) / 2, 176);
+  const cornerTileWidth = Math.min(trayWidth - 22, (space - CORNER_LABEL - 24) / TILE_RATIO);
+  const trayHeight = cornerTileWidth * TILE_RATIO + 22 + CORNER_LABEL;
+  const trayY = top + (space - trayHeight) / 2;
+  const middle = x + inner / 2;
+  const spread = stockWidth / 2 + 20;
+  const corner = (left: number): Rect => ({ x: left, y: trayY, width: trayWidth, height: trayHeight });
+  const stockHeight = stockWidth * TILE_RATIO;
 
-  const floorY = controls.y - 8;
-  const gap = 18;
-  const doorTop = rivals.y + rivals.height + 14;
-  const doorHeight = floorY - doorTop;
-  const doorWidth = Math.min((inner - gap) / 2, doorHeight * 0.72);
-  const doorsLeft = left + (inner - doorWidth * 2 - gap) / 2;
-  const door = (index: number): Rect => ({
-    x: doorsLeft + index * (doorWidth + gap),
-    y: doorTop,
-    width: doorWidth,
-    height: doorHeight,
-  });
-  const doorCardWidth = Math.min(doorWidth * 0.66, (doorHeight - 64) / CARD_RATIO, 150);
-
-  return { bar, rivals, doors: [door(0), door(1)], doorCardWidth, floorY, controls, deck, hand, cardWidth };
+  return {
+    bar,
+    tableY,
+    rivals,
+    corners: [corner(middle - spread - trayWidth), corner(middle + spread)],
+    cornerTileWidth,
+    stock: { x: middle - stockWidth / 2, y: trayY + CORNER_LABEL + (trayHeight - CORNER_LABEL - stockHeight) / 2, width: stockWidth, height: stockHeight },
+    controls,
+    rack,
+    tileWidth,
+    motif: { x: middle, y: top + space / 2, radius: Math.min(space / 2, stage * 0.47) },
+  };
 }
 
 export const center = (rect: Rect): Point => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
 
-/** Centre of the card hanging on a door, leaving room for the enamel plate above it. */
-export const doorCardCenter = (door: Rect): Point => ({ x: door.x + door.width / 2, y: door.y + door.height / 2 + 14 });
+export const cornerTileCenter = (corner: Rect): Point => ({
+  x: corner.x + corner.width / 2,
+  y: corner.y + CORNER_LABEL + (corner.height - CORNER_LABEL) / 2,
+});
 
 export function seatCenter(layout: TableLayout, seat: number, seatCount: number): Point {
-  if (seat === 0) return center(layout.hand);
+  if (seat === 0) return center(layout.rack);
   const slot = layout.rivals.width / (seatCount - 1);
-  return { x: layout.rivals.x + slot * (seat - 0.5), y: layout.rivals.y + 32 };
+  return { x: layout.rivals.x + slot * (seat - 0.5), y: layout.tableY + 8 };
 }
 
-/** Top-left corner of each card in the hand. A second row opens once one row gets too tight to tap. */
-export function handSlots(layout: TableLayout, count: number): Point[] {
-  const { hand, cardWidth } = layout;
-  const cardHeight = cardWidth * CARD_RATIO;
-  const twoRows = count > ROW_LIMIT;
-  const perRow = twoRows ? Math.ceil(count / 2) : count;
+/** Top-left corner of each tile on the rack. The upper shelf empties first. */
+export function rackSlots(layout: TableLayout, count: number): Point[] {
+  const { rack, tileWidth } = layout;
+  const room = rack.width - RACK_PADDING * 2;
+  const upper = count > TILES_PER_SHELF ? Math.ceil(count / 2) : 0;
+  const foot = (row: number) => rack.y + (rack.height / 2) * (row + 1) - RACK_LIP - tileWidth * TILE_RATIO + 4;
   return Array.from({ length: count }, (_, i) => {
-    const row = twoRows && i >= perRow ? 1 : 0;
-    const inRow = row === 0 ? perRow : count - perRow;
-    const step = inRow > 1 ? Math.min(cardWidth + 6, (hand.width - cardWidth) / (inRow - 1)) : 0;
-    const start = hand.x + (hand.width - (cardWidth + step * (inRow - 1))) / 2;
-    const y = twoRows
-      ? hand.y + PLAYABLE_LIFT + row * cardHeight * ROW_STEP
-      : hand.y + (hand.height - cardHeight) / 2 + PLAYABLE_LIFT / 2;
-    return { x: start + step * (row === 0 ? i : i - perRow), y };
+    const row = i < upper ? 0 : 1;
+    const inRow = row === 0 ? upper : count - upper;
+    const step = inRow > 1 ? Math.min(tileWidth + TILE_GAP, (room - tileWidth) / (inRow - 1)) : 0;
+    const start = rack.x + (rack.width - tileWidth - step * (inRow - 1)) / 2;
+    return { x: start + step * (row === 0 ? i : i - upper), y: foot(row) };
   });
 }
-
-export { PLAYABLE_LIFT };

@@ -5,8 +5,7 @@ import { Glyph, GlyphName } from './Glyph';
 import { Label } from './Label';
 import { colors } from './theme';
 
-/** Primary action: a brass door plate. */
-export function BrassButton({ text, onPress, quiet = false }: { text: string; onPress: () => void; quiet?: boolean }) {
+export function ActionButton({ text, onPress, quiet = false }: { text: string; onPress: () => void; quiet?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -14,14 +13,14 @@ export function BrassButton({ text, onPress, quiet = false }: { text: string; on
         buzz('tap');
         onPress();
       }}
-      style={({ pressed }) => [styles.brass, quiet && styles.quiet, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.action, quiet && styles.quiet, pressed && styles.pressed]}
     >
-      <Label bold style={styles.brassText}>{text}</Label>
+      <Label bold style={[styles.actionText, quiet && styles.quietText]}>{text}</Label>
     </Pressable>
   );
 }
 
-export function RoundButton({ glyph, label, onPress }: { glyph: GlyphName; label: string; onPress: () => void }) {
+export function RoundButton({ glyph, label, tint, onPress }: { glyph: GlyphName; label: string; tint: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,18 +29,17 @@ export function RoundButton({ glyph, label, onPress }: { glyph: GlyphName; label
       onPress={onPress}
       style={({ pressed }) => [styles.round, pressed && styles.pressed]}
     >
-      <Glyph name={glyph} size={22} color={colors.ink} cut={colors.wall} />
+      <Glyph name={glyph} size={24} color={tint} cut="transparent" />
     </Pressable>
   );
 }
 
 /** Screen header with a way back. */
-export function Header({ title, onBack, children }: { title: string; onBack: () => void; children?: ReactNode }) {
+export function Header({ title, onBack }: { title: string; onBack: () => void }) {
   return (
     <View style={styles.header}>
-      <RoundButton glyph="back" label="Geri" onPress={onBack} />
+      <RoundButton glyph="back" label="Geri" tint={colors.ivory} onPress={onBack} />
       <Label display accessibilityRole="header" style={styles.title}>{title}</Label>
-      {children}
     </View>
   );
 }
@@ -51,7 +49,7 @@ export function Choice<T extends string | number>({ title, options, value, onCha
   options: readonly { value: T; label: string; note?: string }[];
   value: T;
   onChange: (value: T) => void;
-}) {
+}): ReactNode {
   const note = options.find((o) => o.value === value)?.note;
   return (
     <View style={styles.choice} accessibilityRole="radiogroup" accessibilityLabel={title}>
@@ -70,7 +68,7 @@ export function Choice<T extends string | number>({ title, options, value, onCha
               }}
               style={[styles.option, on && styles.optionOn]}
             >
-              <Label bold style={on ? styles.optionTextOn : undefined}>{option.label}</Label>
+              <Label bold style={[styles.optionText, on && styles.optionTextOn]}>{option.label}</Label>
             </Pressable>
           );
         })}
@@ -81,38 +79,39 @@ export function Choice<T extends string | number>({ title, options, value, onCha
 }
 
 const styles = StyleSheet.create({
-  brass: {
+  action: {
     minHeight: 54,
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.brass,
-    borderWidth: 2,
+    backgroundColor: colors.red,
     borderBottomWidth: 5,
-    borderColor: colors.brassDark,
+    borderColor: colors.redDark,
   },
-  quiet: { backgroundColor: colors.paper, borderColor: colors.steelDark },
-  brassText: { fontSize: 19 },
+  quiet: { backgroundColor: 'transparent', borderWidth: 2, borderBottomWidth: 2, borderColor: colors.inkSoft },
+  actionText: { fontSize: 19, color: colors.ivory },
+  quietText: { color: colors.ink },
   pressed: { opacity: 0.75, transform: [{ translateY: 2 }] },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 52 },
-  title: { fontSize: 40, lineHeight: 46, flexShrink: 1 },
-  choice: { gap: 8 },
-  choiceTitle: { fontSize: 17 },
+  title: { fontSize: 40, lineHeight: 46, flexShrink: 1, color: colors.ivory },
+  choice: { gap: 10 },
+  choiceTitle: { fontSize: 17, color: colors.ivory },
   options: { flexDirection: 'row', gap: 8 },
   option: {
     flex: 1,
-    minHeight: 50,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,
-    borderWidth: 2,
-    borderColor: colors.paintEdge,
-    backgroundColor: colors.paper,
+    backgroundColor: colors.feltDark,
+    borderBottomWidth: 4,
+    borderColor: colors.feltDark,
   },
-  optionOn: { backgroundColor: colors.plate, borderColor: colors.plate },
-  optionTextOn: { color: colors.plateText },
-  note: { fontSize: 15, color: colors.inkSoft },
+  optionOn: { backgroundColor: colors.ivory, borderColor: colors.ivoryShade },
+  optionText: { color: colors.ivory, fontSize: 17 },
+  optionTextOn: { color: colors.ink },
+  note: { color: colors.ivory, fontSize: 16, lineHeight: 22 },
 });

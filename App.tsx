@@ -45,13 +45,13 @@ export default function App() {
   if (!ready) return null;
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Building initial={stored} />
+      <Table initial={stored} />
     </SafeAreaProvider>
   );
 }
 
-function Building({ initial }: { initial: Stored }) {
+/** Every screen of the app and what they share. */
+function Table({ initial }: { initial: Stored }) {
   const [screen, setScreen] = useState<Screen>('home');
   const [settings, setSettings] = useState(initial.settings);
   const [setup, setSetup] = useState(initial.setup);
@@ -107,29 +107,39 @@ function Building({ initial }: { initial: Stored }) {
     setScreen('game');
   };
 
-  switch (screen) {
-    case 'setup':
-      return (
-        <SetupScreen setup={setup} onChange={changeSetup} onBack={goHome} onStart={() => openTable({ setup, state: newMatch(setup) })} />
-      );
-    case 'rules':
-      return <RulesScreen onBack={goHome} />;
-    case 'settings':
-      return <SettingsScreen settings={settings} onChange={changeSettings} onBack={goHome} />;
-    case 'game':
-      return table && (
-        <GameScreen saved={table} settings={settings} onSave={saveGame} onMatchEnd={recordMatch} onLeave={goHome} />
-      );
-    case 'home':
-      return (
-        <HomeScreen
-          canResume={game !== null}
-          stats={stats}
-          onResume={() => game && openTable(game)}
-          onNew={() => setScreen('setup')}
-          onRules={() => setScreen('rules')}
-          onSettings={() => setScreen('settings')}
-        />
-      );
+  return (
+    <>
+      {/* Home and the table open on the pale wall, the other pages on dark baize. */}
+      <StatusBar style={screen === 'home' || screen === 'game' ? 'dark' : 'light'} />
+      {renderScreen()}
+    </>
+  );
+
+  function renderScreen() {
+    switch (screen) {
+      case 'setup':
+        return (
+          <SetupScreen setup={setup} onChange={changeSetup} onBack={goHome} onStart={() => openTable({ setup, state: newMatch(setup) })} />
+        );
+      case 'rules':
+        return <RulesScreen onBack={goHome} />;
+      case 'settings':
+        return <SettingsScreen settings={settings} onChange={changeSettings} onBack={goHome} />;
+      case 'game':
+        return table && (
+          <GameScreen saved={table} settings={settings} onSave={saveGame} onMatchEnd={recordMatch} onLeave={goHome} />
+        );
+      case 'home':
+        return (
+          <HomeScreen
+            canResume={game !== null}
+            stats={stats}
+            onResume={() => game && openTable(game)}
+            onNew={() => setScreen('setup')}
+            onRules={() => setScreen('rules')}
+            onSettings={() => setScreen('settings')}
+          />
+        );
+    }
   }
 }

@@ -17,8 +17,8 @@ export interface SavedGame {
 export interface Settings {
   readonly sound: boolean;
   readonly haptics: boolean;
-  /** Ring the bell for the player, for anyone who cannot react in time. */
-  readonly autoBell: boolean;
+  /** Knock for the player, for anyone who cannot react in time. */
+  readonly autoKnock: boolean;
 }
 
 export interface Stats {
@@ -34,14 +34,14 @@ export interface Stored {
 }
 
 export const defaults: Stored = {
-  settings: { sound: true, haptics: true, autoBell: false },
+  settings: { sound: true, haptics: true, autoKnock: false },
   setup: { rivals: 2, difficulty: 'medium', length: 'single' },
   stats: { played: 0, won: 0 },
   game: null,
 };
 
 /** Bump when a stored shape changes; older data is then ignored instead of misread. */
-const PREFIX = 'catkapi/v1/';
+const PREFIX = 'catkapi/v2/';
 const KEYS = Object.keys(defaults) as (keyof Stored)[];
 
 export async function loadAll(): Promise<Stored> {

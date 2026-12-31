@@ -1,32 +1,31 @@
 import { Suit } from '../engine/types';
 
-/** An old apartment landing: two-tone oil paint, lacquered doors, enamel plates, terrazzo floor. */
+/** A tea-house okey table: blue limewash, walnut, green baize and ivory tiles. */
 export const colors = {
-  wall: '#DDE7C7',
-  paint: '#4F9A86',
-  paintEdge: '#2C6458',
-  floor: '#C9C3BC',
-  floorSpeck: ['#8E857E', '#EFEBE4', '#A9553F', '#5C6B66'],
-  door: '#6A2733',
-  doorShade: '#4C1823',
-  doorPanel: '#7C3340',
-  brass: '#E2AE3F',
-  brassDark: '#9A6E17',
-  plate: '#1B3C86',
-  plateText: '#FFFFFF',
-  paper: '#FFFDF7',
-  ink: '#251B33',
-  inkSoft: '#5A5068',
-  steel: '#D3D8D9',
-  steelDark: '#8C9698',
-  danger: '#A81E35',
+  wall: '#A9CDD2',
+  wainscot: '#74A5AD',
+  felt: '#17684B',
+  feltDark: '#105039',
+  feltLine: '#5FA98A',
+  wood: '#9A5B30',
+  woodDark: '#63351A',
+  woodLight: '#BC8050',
+  ivory: '#FFF8E7',
+  ivoryShade: '#D3BF92',
+  ink: '#2A1D17',
+  inkSoft: '#6B574B',
+  steel: '#DCE3E6',
+  steelDark: '#77868C',
+  red: '#C1272D',
+  redDark: '#86161B',
 } as const;
 
+/** The four colours of a classic okey set. */
 export const suitColors: Record<Suit, string> = {
-  cay: '#D65A0C',
-  terlik: '#D12E73',
-  kolonya: '#0C7480',
-  semsiye: '#5B3799',
+  cay: '#C1272D',
+  simit: '#BF7A00',
+  nazar: '#1557A8',
+  kahve: '#22201F',
 };
 
 export const fonts = {
