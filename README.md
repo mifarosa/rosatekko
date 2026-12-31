@@ -1,6 +1,6 @@
 # Çat Kapı
 
-iOS ve Android için okey masasında geçen özgün bir taş oyunu. Komşular çat kapı geldi, masa kuruldu: taşlarını iki köşeye eşleştirip ıstakasını ilk boşaltan kazanır. Expo (React Native) ve TypeScript ile yazıldı, internetsiz oynanır.
+iOS ve Android için okey masasında geçen özgün bir taş oyunu. Komşular çat kapı geldi, masa kuruldu: taşlarını iki köşeye eşleştirip ıstakasını ilk boşaltan kazanır. İnternetsiz oynanır. Oyun Godot ile geliştiriliyor (`godot/`); depo kökünde ilk Expo (React Native) sürümü duruyor.
 
 ## Kurallar
 
@@ -17,14 +17,37 @@ iOS ve Android için okey masasında geçen özgün bir taş oyunu. Komşular ç
 | Elden Ele | Herkes rastgele bir taşını sıradakine verir |
 | Çaylar Benden | Rengi atan seçer, diğer herkes bir taş alır |
 
-## Çalıştırma
+## Godot sürümü
+
+Godot 4.8 (standart sürüm, .NET değil) ile `godot/project.godot` dosyasını aç, F5 ile oyna.
+
+- `scripts/engine`: kurallar, taş seti ve botlar. Ekrandan bağımsızdır.
+- `scripts/app`: maç akışı, ses, titreşim ve kayıt.
+- `scripts/ui`: çizimler, renkler, masa yerleşimi ve ortak düğmeler.
+- `scripts/screens`: ekranlar. Oyuncunun gördüğü bütün metinler `scripts/texts.gd` içindedir.
+
+Testler:
+
+```bash
+godot --headless --path godot --import
+godot --headless --path godot --script res://tests/run_rules.gd
+godot --headless --path godot --script res://tests/run_screens.gd
+```
+
+`tests/parity.json`, Expo sürümünde oynanmış 60 maçın kaydıdır. Godot kuralları her hamlede aynı sonucu vermek zorundadır. Kurallar bilerek değişirse bu kayıt ve `test_parity` kaldırılmalıdır.
+
+Telefona çıkarmak için Android ve iOS ayarları `godot/export_presets.cfg` içinde hazır. İmza bilgileri depoya konmaz.
+
+## Expo sürümü
+
+### Çalıştırma
 
 ```bash
 npm install
 npx expo start      # QR kodu telefondaki Expo Go ile okut
 ```
 
-## Komutlar
+### Komutlar
 
 | Komut | Ne yapar |
 |---|---|
@@ -34,7 +57,7 @@ npx expo start      # QR kodu telefondaki Expo Go ile okut
 | `python3 tools/make_sounds.py` | Ses efektlerini yeniden üretir |
 | `node tools/make_icons.cjs` | Uygulama ikonlarını yeniden üretir (Playwright gerekir) |
 
-## Mağaza sürümü
+### Mağaza sürümü
 
 ```bash
 npx eas-cli@latest init                                        # ilk seferde projeyi Expo hesabına bağlar
@@ -44,7 +67,7 @@ npx eas-cli@latest build --profile production --platform all   # App Store ve Go
 
 Uygulama kimliği `com.rosatekko.catkapi` (`app.json`). Mağazaya ilk yüklemeden sonra değiştirilemez.
 
-## Kod yapısı
+### Kod yapısı
 
 - `src/engine`: kurallar, taş seti ve botlar. Arayüzden bağımsız, saf fonksiyonlar.
 - `src/app`: oyun döngüsü, kayıt, ses ve titreşim.
