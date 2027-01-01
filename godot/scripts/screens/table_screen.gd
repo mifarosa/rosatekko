@@ -75,6 +75,8 @@ func _ready() -> void:
 	_add_layer(_flight_layer)
 
 	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# Without clipping, the label insists on the height it needed before it got its real width.
+	_message.clip_text = true
 	_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_knock.icon = Art.glyph("knock", Palette.IVORY, Palette.RED)
@@ -279,6 +281,8 @@ func _update_highlights() -> void:
 		view.disabled = not playable
 		view.dimmed = my_turn and not playable
 		view.selected = tile == _picked
+		# A picked tile rises in front of the shelf above it.
+		view.z_index = 1 if view.selected else 0
 	_place_hand(false)
 
 

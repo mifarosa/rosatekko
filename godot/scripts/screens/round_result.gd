@@ -60,7 +60,7 @@ func _seat_row(state: GameState, seat: int, is_long: bool) -> HBoxContainer:
 		if penalty > 0:
 			total = "+%d, toplam %d" % [penalty, state.scores[seat]]
 		var score := Ui.label(total, 16, Palette.INK, Palette.bold_font())
-		score.custom_minimum_size = Vector2(112, 0)
+		score.custom_minimum_size = Vector2(136, 0)
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(score)
 	return row

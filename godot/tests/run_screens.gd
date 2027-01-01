@@ -1,7 +1,7 @@
-extends SceneTree
-## godot --headless --path godot --script res://tests/run_screens.gd
-## Opens every screen at several sizes and plays whole rounds by pressing the real buttons.
-## Exits with 1 when something is off screen or a round never ends.
+extends Node
+## godot --headless --path godot res://tests/run_screens.tscn
+## Opens every screen at several sizes and plays whole rounds by touching the real buttons.
+## Exits with 1 when the engine reports an error, something is off screen, or a round never ends.
 
 const SIZES: Array[Vector2i] = [Vector2i(390, 844), Vector2i(360, 640), Vector2i(768, 1024)]
 ## A rack tile overshoots a little and tilted tiles stick out of their own box.
@@ -9,20 +9,33 @@ const SLACK := 24.0
 
 var failed := 0
 var main: Control
+var errors := ErrorCounter.new()
 
 
-func _initialize() -> void:
+## Godot exits with 0 even after script errors, so they are counted here.
+class ErrorCounter extends Logger:
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_WARNING:
+			count += 1
+
+
+func _ready() -> void:
+	OS.add_logger(errors)
 	Store.path = "user://test.cfg"
-	await process_frame
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	root.add_child(main)
+	add_child(main)
 	for size: Vector2i in SIZES:
-		root.size = size
+		get_window().size = size
 		await check_pages(size)
 		await check_table(size)
+		if failed > 0:
+			break
 	DirAccess.remove_absolute(Store.path)
-	print("Results: %d failed" % failed)
-	quit(1 if failed > 0 else 0)
+	OS.remove_logger(errors)
+	print("Results: %d checks failed, %d engine errors" % [failed, errors.count])
+	get_tree().quit(1 if failed + errors.count > 0 else 0)
 
 
 func fail(label: String) -> void:
@@ -31,7 +44,7 @@ func fail(label: String) -> void:
 
 
 func wait(seconds: float) -> void:
-	await create_timer(seconds).timeout
+	await get_tree().create_timer(seconds).timeout
 
 
 func check_pages(size: Vector2i) -> void:
@@ -48,41 +61,70 @@ func check_table(size: Vector2i) -> void:
 		var table := main.get("_screen") as TableScreen
 		await wait(1.0)
 		check_on_screen("table with %d rivals at %s" % [rivals, size])
+		check_message(table, size)
 
 		Engine.time_scale = 10
 		var turns := 0
-		while table._state.phase != GameState.Phase.OVER and turns < 1500:
+		while table._state.phase != GameState.Phase.OVER and turns < 600:
 			act(table)
+			check_message(table, size)
 			turns += 1
 			await wait(0.4)
 		Engine.time_scale = 1
 		if table._state.phase != GameState.Phase.OVER:
 			fail("a round with %d rivals never ended at %s" % [rivals, size])
-			continue
+			return
 		await wait(1.2)
 		check_on_screen("round result at %s" % size)
 		if not table._sheet is RoundResult:
 			fail("no result after the round at %s" % size)
+			continue
+		# The last button of the sheet leads back to the menu.
+		touch(table._sheet.content.get_child(-1) as Control)
+		await wait(0.2)
+		if not main.get("_screen") is HomeScreen:
+			fail("the way home does not work at %s" % size)
 
 
-## Does what a player would do next, through the same signals a finger triggers.
+## Does what a player would do next, by touching the screen.
 func act(table: TableScreen) -> void:
-	var picker := table._sheet as SuitPicker
-	if picker:
-		picker.picked.emit(Tiles.Suit.NAZAR)
+	if table._sheet is SuitPicker:
+		var suits := table._sheet.content.get_child(1)
+		touch(suits.get_child(Tiles.Suit.NAZAR) as Control)
 	elif table._knock.visible:
-		table._knock.pressed.emit()
+		touch(table._knock)
 	elif not table._is_my_turn():
 		return
 	elif table._moves.is_empty():
-		var way_out: BaseButton = table._stock if table._pass.visible == false else table._pass
-		way_out.pressed.emit()
+		touch(table._pass if table._pass.visible else table._stock)
 	elif table._picked != Tiles.NO_TILE:
-		var corner := 0 if table._moves.has(Vector2i(table._picked, 0)) else 1
-		table._corners[corner].pressed.emit()
+		touch(table._corners[0 if table._moves.has(Vector2i(table._picked, 0)) else 1])
 	else:
-		var view: TileView = table._hand_views[table._moves[0].x]
-		view.pressed.emit()
+		touch(table._hand_views[table._moves[0].x])
+
+
+## A tap on the left part of a control; on a full rack the next tile covers the right part.
+func touch(control: Control) -> void:
+	var spot := control.get_global_transform() * (control.size * Vector2(0.2, 0.5))
+	var move := InputEventMouseMotion.new()
+	move.position = spot
+	move.global_position = spot
+	get_viewport().push_input(move, true)
+	for is_down: bool in [true, false]:
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT
+		tap.pressed = is_down
+		tap.position = spot
+		tap.global_position = spot
+		get_viewport().push_input(tap, true)
+
+
+func check_message(table: TableScreen, size: Vector2i) -> void:
+	var message := table._message
+	if message.get_global_rect().end.y > table._layout.rack.position.y:
+		fail("the message runs into the rack at %s" % size)
+	if message.get_visible_line_count() < message.get_line_count():
+		fail("the message is cut off at %s: %s" % [size, message.text])
 
 
 func check_on_screen(label: String) -> void:

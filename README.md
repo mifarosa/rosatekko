@@ -31,7 +31,7 @@ Testler:
 ```bash
 godot --headless --path godot --import
 godot --headless --path godot --script res://tests/run_rules.gd
-godot --headless --path godot --script res://tests/run_screens.gd
+godot --headless --path godot res://tests/run_screens.tscn
 ```
 
 `tests/parity.json`, Expo sürümünde oynanmış 60 maçın kaydıdır. Godot kuralları her hamlede aynı sonucu vermek zorundadır. Kurallar bilerek değişirse bu kayıt ve `test_parity` kaldırılmalıdır.

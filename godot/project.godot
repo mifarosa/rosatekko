@@ -39,10 +39,6 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
-[gui]
-
-theme/custom_font="res://assets/fonts/SofiaSans_500Medium.ttf"
-
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

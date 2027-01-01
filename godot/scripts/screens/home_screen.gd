@@ -17,7 +17,7 @@ const PADDING := 16.0
 const MENU_WIDTH := 340.0
 
 var _picture := Drawing.new(_draw_table)
-var _tagline := Ui.paragraph("Komşular çat kapı geldi, masa kuruldu.", 19, Palette.IVORY, Palette.bold_font())
+var _tagline := Ui.label("Komşular çat kapı geldi, masa kuruldu.", 19, Palette.IVORY, Palette.bold_font())
 var _menu := VBoxContainer.new()
 var _stats := Ui.label("", 16, Palette.IVORY)
 var _tile := 0.0

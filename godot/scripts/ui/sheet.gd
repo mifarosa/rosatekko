@@ -17,6 +17,8 @@ var _delay: float
 
 func _init(can_cancel: bool, delay := 0.0) -> void:
 	_delay = delay
+	# Above a picked tile, which stands in front of the rack.
+	z_index = 2
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.add_theme_constant_override("separation", 16)
 

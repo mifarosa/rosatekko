@@ -22,7 +22,7 @@ const SUITS: Array[Color] = [Color("c1272d"), Color("bf7a00"), Color("1557a8"), 
 static var _fonts := {}
 
 
-## Condensed black, for numbers, titles and tile names. The body font is the project default.
+## Condensed black, for numbers, titles and tile names. The body font is the default everywhere.
 static func display_font() -> Font:
 	return _font("res://assets/fonts/SofiaSansExtraCondensed_900Black.ttf")
 

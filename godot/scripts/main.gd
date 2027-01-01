@@ -8,6 +8,8 @@ func _ready() -> void:
 	randomize()
 	# Drawings are made large once and scaled down, which needs mipmaps to stay smooth.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	theme = Theme.new()
+	theme.default_font = Palette.body_font()
 	Store.open()
 	Feedback.configure(Store.read("settings"))
 	show_home()
